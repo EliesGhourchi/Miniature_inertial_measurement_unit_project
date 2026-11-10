@@ -26,10 +26,18 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+typedef enum {
+	ETAT_NOMINAL,
+	ETAT_DEGRADE,
+	ETAT_DESACCORD,
+	ETAT_NON_GARANTI,
+	ETAT_INVALIDE,
+} Etat;
+
 typedef struct{
 float angleTangage;
 float angleRoulis;
-bool accord;
+Etat etat;
 }Resultat;
 
 typedef struct {
@@ -38,6 +46,8 @@ float angleTangage;
 bool validite;
 bool exclu;
 } Capteur;
+
+
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
