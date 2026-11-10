@@ -78,7 +78,23 @@ Resultat vote(Capteur capteurs[3]);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+float mediane3(float a, float b, float c){
+	if (a<=b && a<=c){
+		if(b<=c){
+			return b;
+		}else{
+			return c;
+		}
+	}else if(a<=b && a>=c){
+		return a;
+	}else{
+		if(b>=c){
+			return c;
+		}else{
+			return b;
+		}
+	}
+}
 /* USER CODE END 0 */
 
 /**
