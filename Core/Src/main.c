@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdbool.h>
+#include <math.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -52,7 +53,7 @@ bool exclu;
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define NBR_CAPTER 3
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -78,22 +79,14 @@ Resultat vote(Capteur capteurs[3]);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
 float mediane3(float a, float b, float c){
-	if (a<=b && a<=c){
-		if(b<=c){
-			return b;
-		}else{
-			return c;
-		}
-	}else if(a<=b && a>=c){
-		return a;
-	}else{
-		if(b>=c){
-			return c;
-		}else{
-			return b;
-		}
-	}
+    if ((a <= b && b <= c) || (c <= b && b <= a)) return b;
+    if ((b <= a && a <= c) || (c <= a && a <= b)) return a;
+    return c;
+}
+float moyenne(float a, float b){
+    return (a+b)/2;
 }
 /* USER CODE END 0 */
 
@@ -261,6 +254,42 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+
+Resultat vote(Capteur capteurs[3]){
+	int NbCapterValid = 0;
+	int CapterValid[NBR_CAPTER]={0};
+	Resultat r;
+
+	for(int i=0; i<NBR_CAPTER;i++){
+		if(capteurs[i].validite == true && capteurs[i].exclu == false){
+			CapterValid[NbCapterValid]=i;
+			NbCapterValid++;
+		}
+	}
+
+	if(NbCapterValid==NBR_CAPTER){
+		r.etat=ETAT_NOMINAL;
+		r.angleRoulis  = mediane3(capteurs[CapterValid[0]].angleRoulis,capteurs[CapterValid[1]].angleRoulis,capteurs[CapterValid[2]].angleRoulis);
+		r.angleTangage = mediane3(capteurs[CapterValid[0]].angleTangage,capteurs[CapterValid[1]].angleTangage,capteurs[CapterValid[2]].angleTangage);
+	}else if(NbCapterValid==NBR_CAPTER-1){
+		r.etat=ETAT_DEGRADE;
+		if(fabsf(capteurs[CapterValid[0]].angleRoulis-capteurs[CapterValid[1]].angleRoulis) > 5 || fabsf(capteurs[CapterValid[0]].angleTangage-capteurs[CapterValid[1]].angleTangage) > 5){
+			r.etat=ETAT_DESACCORD;
+		}
+		r.angleRoulis  = moyenne(capteurs[CapterValid[0]].angleRoulis,capteurs[CapterValid[1]].angleRoulis);
+		r.angleTangage = moyenne(capteurs[CapterValid[0]].angleTangage,capteurs[CapterValid[1]].angleTangage);
+	}else{
+		r.etat=ETAT_NON_GARANTI;
+		r.angleRoulis  = capteurs[CapterValid[0]].angleRoulis;
+		r.angleTangage = capteurs[CapterValid[0]].angleTangage;
+	}
+	if(NbCapterValid==0){r.etat=ETAT_INVALIDE;}
+
+	return r;
+}
+
+
 
 /* USER CODE END 4 */
 
