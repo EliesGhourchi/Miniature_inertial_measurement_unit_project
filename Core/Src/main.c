@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include <stdbool.h>
 #include <math.h>
+#include "hmi_demo.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -121,7 +122,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  hmi_demo_init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -129,7 +130,7 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-
+	  hmi_demo_loop();
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
