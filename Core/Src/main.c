@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdbool.h>
+#include <stdlib.h>
 #include <math.h>
 #include "hmi_demo.h"
 /* USER CODE END Includes */
@@ -67,6 +68,7 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 
+int erreurCapteurs[NBR_CAPTER]={0};
 
 /* USER CODE END PV */
 
@@ -74,7 +76,9 @@ UART_HandleTypeDef huart2;
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
+
 /* USER CODE BEGIN PFP */
+void detecErreurCapteur(Resultat resultat, Capteur capteurs[3]);
 Resultat vote(Capteur capteurs[3]);
 /* USER CODE END PFP */
 
@@ -89,6 +93,7 @@ float mediane3(float a, float b, float c){
 float moyenne(float a, float b){
     return (a+b)/2;
 }
+
 /* USER CODE END 0 */
 
 /**
@@ -135,6 +140,7 @@ int main(void)
   }
   /* USER CODE END 3 */
 }
+
 
 /**
   * @brief System Clock Configuration
@@ -256,35 +262,54 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
+void detecErreurCapteur(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
+	if(resultat.etat!=ETAT_NOMINAL){return;}
+	for(int i =0; i<=NBR_CAPTER-1;i++){
+		if(fabsf(resultat.angleRoulis-capteurs[i].angleRoulis)>5 || fabsf(resultat.angleTangage-capteurs[i].angleTangage)>5){
+			erreurCapteurs[i]+=1;
+			if(erreurCapteurs[i]>=10){
+				capteurs[i].exclu=true;
+			}
+		}else{
+			erreurCapteurs[i]=0;
+		}
+	}
+}
+
+
 
 Resultat vote(Capteur capteurs[3]){
 	int NbCapterValid = 0;
 	int CapterValid[NBR_CAPTER]={0};
 	Resultat r;
 
-	for(int i=0; i<NBR_CAPTER;i++){
+	for(int i=0; i<NBR_CAPTER-1;i++){
 		if(capteurs[i].validite == true && capteurs[i].exclu == false){
 			CapterValid[NbCapterValid]=i;
 			NbCapterValid++;
 		}
 	}
-
+	//etat nominal
 	if(NbCapterValid==NBR_CAPTER){
 		r.etat=ETAT_NOMINAL;
 		r.angleRoulis  = mediane3(capteurs[CapterValid[0]].angleRoulis,capteurs[CapterValid[1]].angleRoulis,capteurs[CapterValid[2]].angleRoulis);
 		r.angleTangage = mediane3(capteurs[CapterValid[0]].angleTangage,capteurs[CapterValid[1]].angleTangage,capteurs[CapterValid[2]].angleTangage);
+	//etat degradé
 	}else if(NbCapterValid==NBR_CAPTER-1){
 		r.etat=ETAT_DEGRADE;
+		//difference entre les 2 derniers capteurs >5°
 		if(fabsf(capteurs[CapterValid[0]].angleRoulis-capteurs[CapterValid[1]].angleRoulis) > 5 || fabsf(capteurs[CapterValid[0]].angleTangage-capteurs[CapterValid[1]].angleTangage) > 5){
 			r.etat=ETAT_DESACCORD;
 		}
 		r.angleRoulis  = moyenne(capteurs[CapterValid[0]].angleRoulis,capteurs[CapterValid[1]].angleRoulis);
 		r.angleTangage = moyenne(capteurs[CapterValid[0]].angleTangage,capteurs[CapterValid[1]].angleTangage);
+	//un seul capteur restant
 	}else{
 		r.etat=ETAT_NON_GARANTI;
 		r.angleRoulis  = capteurs[CapterValid[0]].angleRoulis;
 		r.angleTangage = capteurs[CapterValid[0]].angleTangage;
 	}
+	// plus aucun capteur ne fonctionne (I2C)
 	if(NbCapterValid==0){r.etat=ETAT_INVALIDE;}
 
 	return r;
