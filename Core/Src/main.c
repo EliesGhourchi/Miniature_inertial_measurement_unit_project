@@ -128,6 +128,7 @@ int main(void)
 	  detecSaut(capteurs);
 	  resultat = vote(capteurs);
 	  detecErreurCapteur(resultat, capteurs);
+	  derive(resultat,capteurs);
   }
   /* USER CODE END 3 */
 }

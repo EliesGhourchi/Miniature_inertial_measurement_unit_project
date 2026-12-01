@@ -9,12 +9,17 @@ float tangagePrecedent[NBR_CAPTER]={0};
 bool initFaite = false;
 bool capteurSuspect[NBR_CAPTER]={false,false,false};
 
+int nbrDeReleve =0;
+float moyTangage[NBR_CAPTER]={0};
+float moyRoulis[NBR_CAPTER]={0};
+
 
 float mediane3(float a, float b, float c){
     if ((a <= b && b <= c) || (c <= b && b <= a)) return b;
     if ((b <= a && a <= c) || (c <= a && a <= b)) return a;
     return c;
 }
+
 float moyenne(float a, float b){
     return (a+b)/2;
 }
@@ -59,7 +64,20 @@ void detecErreurCapteur(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 	}
 }
 
+void derive(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
+	if(resultat.etat!=ETAT_NOMINAL){return;}	//fonctionnement en etat nominal
+	if(nbrDeReleve<300){nbrDeReleve++;}			//pour incrementer jusqu'a 300
+	float ecartRoulis=0;
+	float ecartTangage=0;
 
+	for(int i =0; i<NBR_CAPTER;i++){
+		ecartRoulis = fabsf(resultat.angleRoulis - capteurs[i].angleRoulis);
+		moyRoulis[i] = moyRoulis[i] + (ecartRoulis - moyRoulis[i]) / nbrDeReleve;
+		ecartTangage = fabsf(resultat.angleTangage - capteurs[i].angleTangage);
+		moyTangage[i] = moyTangage[i] + (ecartTangage - moyTangage[i]) / nbrDeReleve;
+		if((moyRoulis[i]>2||moyTangage[i]>2) && nbrDeReleve>100 ){capteurs[i].exclu=true;} //au moins 1s de relevé
+	}
+}
 
 Resultat vote(Capteur capteurs[3]){
 	int NbCapterValid = 0;
