@@ -209,18 +209,18 @@ void bmi160_test_step(void)
 }
 
 /* Fonctions globales attendues par le projet STM32. */
-void Error_Handler(void)
-{
-    __disable_irq();
-    for (;;) {
-    }
-}
-
-#ifdef USE_FULL_ASSERT
-void assert_failed(uint8_t *file, uint32_t line)
-{
-    (void)file;
-    (void)line;
-    Error_Handler();
-}
-#endif
+//void Error_Handler(void)
+//{
+//    __disable_irq();
+//    for (;;) {
+//    }
+//}
+//
+//#ifdef USE_FULL_ASSERT
+//void assert_failed(uint8_t *file, uint32_t line)
+//{
+//    (void)file;
+//    (void)line;
+//    Error_Handler();
+//}
+//#endif
