@@ -30,6 +30,6 @@ void detecErreurCapteur(Resultat resultat, Capteur capteurs[NBR_CAPTER]);
 Resultat vote(Capteur capteurs[NBR_CAPTER]);
 void detecSaut(Capteur capteurs[NBR_CAPTER]);
 void derive(Resultat resultat, Capteur capteurs[NBR_CAPTER]);
-
+void wExclusionRTC(Capteur c[NBR_CAPTER]);
 
 #endif

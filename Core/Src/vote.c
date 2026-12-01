@@ -2,6 +2,8 @@
 #include <stdbool.h>
 #include <math.h>
 #include "vote.h"
+#include "main.h"
+extern RTC_HandleTypeDef hrtc;
 
 int erreurCapteurs[NBR_CAPTER]={0};
 float roulisPrecedent[NBR_CAPTER]={0};
@@ -115,3 +117,19 @@ Resultat vote(Capteur capteurs[3]){
 
 	return r;
 }
+
+
+void wExclusionRTC(Capteur c[NBR_CAPTER]){
+	for(int i =0;i<NBR_CAPTER;i++){
+		HAL_RTCEx_BKUPWrite(&hrtc, RTC_BKP_DR1 + i, c[i].exclu);
+	}
+}
+
+
+void rExclusionRTC(Capteur c[NBR_CAPTER]){
+	for(int i =0;i<NBR_CAPTER;i++){
+		c[i].exclu=HAL_RTCEx_BKUPRead(&hrtc, RTC_BKP_DR1 + i); //hrtc structure du type RTC_HandleTypeDef et RTC_BKP_DR1 le registre de sauvgarde.
+	}
+}
+
+
