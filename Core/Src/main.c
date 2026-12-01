@@ -115,6 +115,7 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   hmi_demo_init();
+  rExclusionRTC(capteurs);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -125,6 +126,7 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 	  hmi_demo_loop();
+	  wExclusionRTC(capteurs);
 	  detecSaut(capteurs);
 	  resultat = vote(capteurs);
 	  detecErreurCapteur(resultat, capteurs);
