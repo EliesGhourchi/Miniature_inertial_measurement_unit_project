@@ -1,4 +1,5 @@
-/* Mesure de roulis et tangage avec un BMI160 - NUCLEO-F411RE.
+
+/* Test unitaire BMI160 - NUCLEO-F411RE.
  * I2C1 : PB6 (SCL), PB7 (SDA), 100 kHz, pull-up sur le bus.
  * USART2 : PA2 (TX), PA3 (RX), ST-LINK VCP a 115200 8N1.
  */
@@ -10,6 +11,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #if !defined(HAL_I2C_MODULE_ENABLED) || !defined(HAL_UART_MODULE_ENABLED)
@@ -18,41 +20,15 @@
 
 #define BMI160_TIMEOUT_MS  20u
 #define SAMPLE_PERIOD_MS   100u
-#define MAX_SAMPLE_GAP_MS  (3u * SAMPLE_PERIOD_MS)
 #define RETRY_PERIOD_MS    1000u
 #define ATTITUDE_ALPHA     0.98f
 
 /* Ce fichier initialise son propre handle I2C au lieu d'attendre un hi2c1 externe. */
 static I2C_HandleTypeDef bmi160_i2c;
-static UART_HandleTypeDef huart2;
+UART_HandleTypeDef huart2;
+static BMI160_BusOps bus;
 
-static int bus_read(void *context, uint8_t address7, uint8_t reg,
-                    uint8_t *data, size_t length, uint32_t timeout_ms)
-{
-    return HAL_I2C_Mem_Read(context, (uint16_t)(address7 << 1), reg,
-                            I2C_MEMADD_SIZE_8BIT, data, (uint16_t)length,
-                            timeout_ms) == HAL_OK ? 0 : -1;
-}
-
-static int bus_write(void *context, uint8_t address7, uint8_t reg,
-                     uint8_t value, uint32_t timeout_ms)
-{
-    return HAL_I2C_Mem_Write(context, (uint16_t)(address7 << 1), reg,
-                             I2C_MEMADD_SIZE_8BIT, &value, 1u,
-                             timeout_ms) == HAL_OK ? 0 : -1;
-}
-
-static void bus_delay(void *context, uint32_t milliseconds)
-{
-    (void)context;
-    HAL_Delay(milliseconds);
-}
-
-static const BMI160_BusOps bmi160_bus = {
-    .read = bus_read,
-    .write = bus_write,
-    .delay_ms = bus_delay
-};
+BMI160_BusOps stm32_bmi160_bus_ops(void);
 
 static void serial_write(const char *text)
 {
@@ -114,7 +90,7 @@ static void bus_init(void)
     }
 }
 
-static bool connect_sensor(BMI160_Device *sensor)
+static bool connect_sensor(BMI160_Device *sensor, BMI160_BusOps bus)
 {
     const uint8_t addresses[] = {BMI160_ADDR_VDD, BMI160_ADDR_GND};
     char line[80];
@@ -122,13 +98,8 @@ static bool connect_sensor(BMI160_Device *sensor)
     for (size_t i = 0; i < sizeof addresses / sizeof addresses[0]; ++i) {
         const uint8_t address = addresses[i];
         const BMI160_Result result =
-            bmi160_init(sensor, bmi160_bus, &bmi160_i2c, address, BMI160_TIMEOUT_MS);
+            bmi160_init(sensor, bus, &bmi160_i2c, address, BMI160_TIMEOUT_MS);
         if (result == BMI160_OK) {
-            snprintf(line, sizeof line, "# BMI160 OK addr=0x%02X\r\n",
-                     (unsigned)address);
-            serial_write(line);
-            serial_write("ms,ax_mg,ay_mg,az_mg,gx_cdeg_s,gy_cdeg_s,gz_cdeg_s,"
-                         "roll_cdeg,pitch_cdeg\r\n");
             return true;
         }
 
@@ -140,41 +111,45 @@ static bool connect_sensor(BMI160_Device *sensor)
     return false;
 }
 
-static void print_sample(uint32_t timestamp, const IMU_Sample *sample,
-                         const AttitudeFilter *attitude)
+static void print_attitude(const AttitudeFilter *filter)
 {
-    char line[112];
-    char angles[32] = ","; /* Deux champs vides si l'attitude est invalide. */
-    if (attitude->initialized) {
-        snprintf(angles, sizeof angles, "%ld,%ld",
-                 lroundf(attitude->roll_deg * 100.0f),
-                 lroundf(attitude->pitch_deg * 100.0f));
-    }
+    char line[96];
+    char roll_text[24];
+    char pitch_text[24];
 
-    /* Sortie entiere compatible avec printf sans prise en charge des flottants. */
-    snprintf(line, sizeof line, "%lu,%ld,%ld,%ld,%ld,%ld,%ld,%s\r\n",
-             (unsigned long)timestamp,
-             (long)(sample->ax * 1000.0f), (long)(sample->ay * 1000.0f),
-             (long)(sample->az * 1000.0f), (long)(sample->gx * 100.0f),
-             (long)(sample->gy * 100.0f), (long)(sample->gz * 100.0f), angles);
+    const long roll_cdeg = lroundf(filter->roll_deg * 100.0f);
+    const long pitch_cdeg = lroundf(filter->pitch_deg * 100.0f);
+    const long roll_abs = labs(roll_cdeg);
+    const long pitch_abs = labs(pitch_cdeg);
+
+    snprintf(roll_text, sizeof roll_text, "%s%ld,%02ld",
+             roll_cdeg < 0 ? "-" : "", roll_abs / 100, roll_abs % 100);
+
+    snprintf(pitch_text, sizeof pitch_text, "%s%ld,%02ld",
+             pitch_cdeg < 0 ? "-" : "", pitch_abs / 100, pitch_abs % 100);
+
+    snprintf(line, sizeof line,
+             "Roulis = %10s deg | Tangage = %10s deg\r\n",
+             roll_text, pitch_text);
+
     serial_write(line);
 }
 
 void bmi160_test_init(void)
 {
     serial_init();
-    serial_write("# Test BMI160 I2C1 PB6/PB7\r\n");
     bus_init();
     HAL_Delay(20u);
+    bus = stm32_bmi160_bus_ops();
 }
 
 void bmi160_test_step(void)
 {
     static BMI160_Device sensor;
-    static AttitudeFilter attitude;
-    static uint32_t previous_sample_tick;
+    static AttitudeFilter filter;
+    static uint32_t previous_sample_at;
 
-    if (!sensor.initialized && !connect_sensor(&sensor)) {
+    if (!sensor.initialized && !connect_sensor(&sensor, bus)) {
         HAL_Delay(RETRY_PERIOD_MS);
         return;
     }
@@ -185,42 +160,41 @@ void bmi160_test_step(void)
     if (result != BMI160_OK) {
         serial_write("# Erreur lecture BMI160, nouvelle tentative dans 1 s\r\n");
         sensor.initialized = false;
-        attitude_reset(&attitude);
+        attitude_reset(&filter);
         HAL_Delay(RETRY_PERIOD_MS);
         return;
     }
 
-    /* Le premier echantillon initialise les angles sans integrer le gyro. */
-    const uint32_t interval_ms = started_at - previous_sample_tick;
-    if (interval_ms > MAX_SAMPLE_GAP_MS) {
-        attitude_reset(&attitude);
+    /* Au premier echantillon, le filtre s'initialise avec l'accelerometre. */
+    const uint32_t sample_interval_ms = filter.initialized
+        ? started_at - previous_sample_at : SAMPLE_PERIOD_MS;
+    previous_sample_at = started_at;
+    if (attitude_update(&filter, &sample, sample_interval_ms / 1000.0f,
+                        ATTITUDE_ALPHA)) {
+        print_attitude(&filter);
+    } else {
+        serial_write("# Erreur calcul de l'attitude\r\n");
+        attitude_reset(&filter);
     }
-    const uint32_t dt_ms = attitude.initialized ? interval_ms : SAMPLE_PERIOD_MS;
-    if (!attitude_update(&attitude, &sample, (float)dt_ms / 1000.0f,
-                         ATTITUDE_ALPHA)) {
-        attitude_reset(&attitude);
-    }
-    previous_sample_tick = started_at;
-    print_sample(started_at, &sample, &attitude);
+
     const uint32_t elapsed = HAL_GetTick() - started_at;
     if (elapsed < SAMPLE_PERIOD_MS) {
         HAL_Delay(SAMPLE_PERIOD_MS - elapsed);
     }
 }
 
-/* Fonctions globales attendues par le projet STM32. */
-//void Error_Handler(void)
-//{
-//    __disable_irq();
-//    for (;;) {
-//    }
-//}
-//
-//#ifdef USE_FULL_ASSERT
-//void assert_failed(uint8_t *file, uint32_t line)
-//{
-//    (void)file;
-//    (void)line;
-//    Error_Handler();
-//}
-//#endif
+void Error_Handler(void)
+{
+    __disable_irq();
+    for (;;) {
+    }
+}
+
+#ifdef USE_FULL_ASSERT
+void assert_failed(uint8_t *file, uint32_t line)
+{
+    (void)file;
+    (void)line;
+    Error_Handler();
+}
+#endif
