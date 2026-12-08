@@ -90,7 +90,8 @@ int main(void)
   /* USER CODE BEGIN 1 */
 	Capteur capteurs[NBR_CAPTER]={0};
 	Resultat resultat;
-
+  uint32_t tDebutBoucle = 0;
+  int nbr_releve_init = NBR_RELEVE_INIT;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -123,6 +124,7 @@ int main(void)
   hmi_demo_init();
   rExclusionRTC(capteurs);
   MX_IWDG_Init();
+  initTare(capteurs);
 
   /* USER CODE END 2 */
 
@@ -130,21 +132,32 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  uint32_t tDebutBoucle = HAL_GetTick();
+	  tDebutBoucle = HAL_GetTick();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
 	  hmi_demo_loop();
+    if(nbr_releve_init>0){
+      accuTareCpateurs(capteurs);
+      nbr_releve_init--;
+      if(nbr_releve_init==0){
+        capteurTare(capteurs);
+      }
+    }else{
+      tareCapteurs(capteurs);
+      detecSaut(capteurs);
+      resultat = vote(capteurs);
+      detecErreurCapteur(resultat, capteurs);
+      derive(resultat,capteurs);
+      wExclusionRTC(capteurs);
 
-	  detecSaut(capteurs);
-	  resultat = vote(capteurs);
-	  detecErreurCapteur(resultat, capteurs);
-	  derive(resultat,capteurs);
-	  wExclusionRTC(capteurs);
-	  HAL_IWDG_Refresh(&hiwdg);
-	  while(HAL_GetTick() - tDebutBoucle <10){
+      
+    }
+      HAL_IWDG_Refresh(&hiwdg);
+    while(HAL_GetTick() - tDebutBoucle <10){
 
 	  }
+
   }
   /* USER CODE END 3 */
 }
