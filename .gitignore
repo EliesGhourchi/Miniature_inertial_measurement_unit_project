@@ -54,3 +54,5 @@ dkms.conf
 # debug information files
 *.dwo
 Debug/
+tests/test_selftest
+tests/test_mode
