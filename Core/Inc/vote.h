@@ -36,5 +36,8 @@ void detecSaut(Capteur capteurs[NBR_CAPTER]);
 void derive(Resultat resultat, Capteur capteurs[NBR_CAPTER]);
 void wExclusionRTC(Capteur c[NBR_CAPTER]);
 void rExclusionRTC(Capteur c[NBR_CAPTER]);
-
+void tareCapteurs(Capteur c[NBR_CAPTER]);
+void initTare(Capteur c[NBR_CAPTER]);
+void accuTareCpateurs(Capteur c[NBR_CAPTER]);
+void capteurTare(Capteur c[NBR_CAPTER]);
 #endif
