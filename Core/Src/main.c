@@ -126,11 +126,12 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 	  hmi_demo_loop();
-	  wExclusionRTC(capteurs);
+
 	  detecSaut(capteurs);
 	  resultat = vote(capteurs);
 	  detecErreurCapteur(resultat, capteurs);
 	  derive(resultat,capteurs);
+	  wExclusionRTC(capteurs);
   }
   /* USER CODE END 3 */
 }
