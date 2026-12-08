@@ -23,6 +23,8 @@
 /* USER CODE BEGIN Includes */
 #include "hmi_demo.h"
 #include "vote.h"
+
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -88,6 +90,7 @@ int main(void)
   /* USER CODE BEGIN 1 */
 	Capteur capteurs[NBR_CAPTER]={0};
 	Resultat resultat;
+
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/

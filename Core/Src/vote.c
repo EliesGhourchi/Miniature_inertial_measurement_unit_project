@@ -11,6 +11,7 @@ float tangagePrecedent[NBR_CAPTER]={0};
 bool initFaite = false;
 bool capteurSuspect[NBR_CAPTER]={false,false,false};
 
+
 int nbrDeReleve =0;
 float moyTangage[NBR_CAPTER]={0};
 float moyRoulis[NBR_CAPTER]={0};

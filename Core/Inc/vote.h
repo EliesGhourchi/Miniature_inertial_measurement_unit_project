@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #define NBR_CAPTER 3
+#define NBR_RELEVE_INIT 100
 
 typedef enum {
 	ETAT_NOMINAL,
@@ -15,12 +16,15 @@ typedef enum {
 typedef struct{
 float angleTangage;
 float angleRoulis;
+
 Etat etat;
 }Resultat;
 
 typedef struct {
 float angleRoulis;
 float angleTangage;
+float tareTangage;
+float tareRoulis;
 bool validite;
 bool exclu;
 } Capteur;
