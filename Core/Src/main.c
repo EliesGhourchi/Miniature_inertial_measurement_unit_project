@@ -116,10 +116,11 @@ int main(void)
   MX_I2C3_Init();
   MX_RTC_Init();
   MX_TIM2_Init();
-  MX_IWDG_Init();
+
   /* USER CODE BEGIN 2 */
   hmi_demo_init();
   rExclusionRTC(capteurs);
+  MX_IWDG_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
