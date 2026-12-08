@@ -88,7 +88,6 @@ int main(void)
   /* USER CODE BEGIN 1 */
 	Capteur capteurs[NBR_CAPTER]={0};
 	Resultat resultat;
-
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -121,12 +120,14 @@ int main(void)
   hmi_demo_init();
   rExclusionRTC(capteurs);
   MX_IWDG_Init();
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  uint32_t tDebutBoucle = HAL_GetTick();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -138,6 +139,9 @@ int main(void)
 	  derive(resultat,capteurs);
 	  wExclusionRTC(capteurs);
 	  HAL_IWDG_Refresh(&hiwdg);
+	  while(HAL_GetTick() - tDebutBoucle <10){
+
+	  }
   }
   /* USER CODE END 3 */
 }
