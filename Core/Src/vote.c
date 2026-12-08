@@ -10,12 +10,11 @@ float roulisPrecedent[NBR_CAPTER]={0};
 float tangagePrecedent[NBR_CAPTER]={0};
 bool initFaite = false;
 bool capteurSuspect[NBR_CAPTER]={false,false,false};
-
-
 int nbrDeReleve =0;
 float moyTangage[NBR_CAPTER]={0};
 float moyRoulis[NBR_CAPTER]={0};
 
+/**************Calculs***************/
 
 float mediane3(float a, float b, float c){
     if ((a <= b && b <= c) || (c <= b && b <= a)) return b;
@@ -28,6 +27,7 @@ float moyenne(float a, float b){
 }
 
 
+/******************Detections********************/
 void detecSaut(Capteur capteurs[NBR_CAPTER]){
 	if(initFaite== false){
 		for(int i=0;i<NBR_CAPTER;i++){
@@ -51,7 +51,6 @@ void detecSaut(Capteur capteurs[NBR_CAPTER]){
 		}
 	}
 }
-
 
 void detecErreurCapteur(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 	if(resultat.etat!=ETAT_NOMINAL){return;}
@@ -82,6 +81,7 @@ void derive(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 	}
 }
 
+/********************Vote*******************/
 Resultat vote(Capteur capteurs[3]){
 	int NbCapterValid = 0;
 	int CapterValid[NBR_CAPTER]={0};
@@ -119,7 +119,7 @@ Resultat vote(Capteur capteurs[3]){
 	return r;
 }
 
-
+/******************Exclusions********************/
 void wExclusionRTC(Capteur c[NBR_CAPTER]){
 	for(int i =0;i<NBR_CAPTER;i++){
 		HAL_RTCEx_BKUPWrite(&hrtc, RTC_BKP_DR1 + i, c[i].exclu);
@@ -134,3 +134,31 @@ void rExclusionRTC(Capteur c[NBR_CAPTER]){
 }
 
 
+/*************Tare**************/
+
+void tareCapteurs(Capteur c[NBR_CAPTER]){
+	for(int i=0; i<NBR_CAPTER;i++ ){
+		c[i].angleTangage -=c[i].tareTangage;
+		c[i].angleRoulis -= c[i].tareRoulis;
+	}
+}
+
+void initTare(Capteur c[NBR_CAPTER]){
+	for(int i = 0; i<NBR_CAPTER; i++){
+		c[i].tareTangage= 	0;
+		c[i].tareRoulis= 	0;
+	}
+}
+
+void accuTareCpateurs(Capteur c[NBR_CAPTER]){
+	for(int i = 0; i<NBR_CAPTER; i++){
+		c[i].tareTangage+= 	c[i].angleTangage;
+		c[i].tareRoulis+= 	c[i].angleRoulis;
+	}
+}
+void capteurTare(Capteur c[NBR_CAPTER]){
+		for(int i=0; i<NBR_CAPTER;i++ ){
+		c[i].tareTangage = c[i].tareTangage/NBR_RELEVE_INIT;
+		c[i].tareRoulis = c[i].tareRoulis/NBR_RELEVE_INIT;
+	}
+}
