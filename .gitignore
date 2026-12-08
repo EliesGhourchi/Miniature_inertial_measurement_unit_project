@@ -56,3 +56,4 @@ dkms.conf
 Debug/
 tests/test_selftest
 tests/test_mode
+tests/test_m3
