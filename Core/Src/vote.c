@@ -5,14 +5,10 @@
 #include "main.h"
 extern RTC_HandleTypeDef hrtc;
 
-int erreurCapteurs[NBR_CAPTER]={0};
-float roulisPrecedent[NBR_CAPTER]={0};
-float tangagePrecedent[NBR_CAPTER]={0};
+
 bool initFaite = false;
-bool capteurSuspect[NBR_CAPTER]={false,false,false};
 int nbrDeReleve =0;
-float moyTangage[NBR_CAPTER]={0};
-float moyRoulis[NBR_CAPTER]={0};
+
 
 /**************Calculs***************/
 
@@ -31,22 +27,23 @@ float moyenne(float a, float b){
 void detecSaut(Capteur capteurs[NBR_CAPTER]){
 	if(initFaite== false){
 		for(int i=0;i<NBR_CAPTER;i++){
-			roulisPrecedent[i]=capteurs[i].angleRoulis;
-			tangagePrecedent[i]=capteurs[i].angleTangage;
+			capteurs[i].roulisPrecedent=capteurs[i].angleRoulis;
+			capteurs[i].tangagePrecedent=capteurs[i].angleTangage;
 		}
 		initFaite=true;
 	}else{
 		for(int i=0;i<NBR_CAPTER;i++){
-			if((fabsf(roulisPrecedent[i]-capteurs[i].angleRoulis)>15 ||
-					fabsf(tangagePrecedent[i]-capteurs[i].angleTangage)>15) && capteurSuspect[i]==false){ // le saut est suspect une premiere fois
-				capteurSuspect[i]=true;
-			}else if((fabsf(roulisPrecedent[i]-capteurs[i].angleRoulis)>15 ||
-						fabsf(tangagePrecedent[i]-capteurs[i].angleTangage)>15) && capteurSuspect[i]==true){ // le saut est suspect une deuxiemme fois de suite
+			if((fabsf(capteurs[i].roulisPrecedent-capteurs[i].angleRoulis)>15 ||
+					fabsf(capteurs[i].tangagePrecedent-capteurs[i].angleTangage)>15) && capteurs[i].capteurSuspect==false){ // le saut est suspect une premiere fois
+				capteurs[i].capteurSuspect=true;
+			}else if((fabsf(capteurs[i].roulisPrecedent-capteurs[i].angleRoulis)>15 ||
+						fabsf(capteurs[i].tangagePrecedent-capteurs[i].angleTangage)>15) && capteurs[i].capteurSuspect==true){ // le saut est suspect une deuxiemme fois de suite
 				capteurs[i].exclu=true;
+				capteurs[i].fault=FAULT_RANGE;				
 			}else{ // rien de suspect
-				roulisPrecedent[i]=capteurs[i].angleRoulis;
-				tangagePrecedent[i]=capteurs[i].angleTangage;
-				capteurSuspect[i]=false;
+				capteurs[i].roulisPrecedent=capteurs[i].angleRoulis;
+				capteurs[i].tangagePrecedent=capteurs[i].angleTangage;
+				capteurs[i].capteurSuspect=false;
 			}
 		}
 	}
@@ -56,12 +53,13 @@ void detecErreurCapteur(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 	if(resultat.etat!=ETAT_NOMINAL){return;}
 	for(int i =0; i<NBR_CAPTER;i++){
 		if(fabsf(resultat.angleRoulis-capteurs[i].angleRoulis)>5 || fabsf(resultat.angleTangage-capteurs[i].angleTangage)>5){
-			erreurCapteurs[i]+=1;
-			if(erreurCapteurs[i]>=10){
+			capteurs[i].erreurCapteurs+=1;
+			if(capteurs[i].erreurCapteurs>=NBR_CYCLES_RELEVE_ERR){
 				capteurs[i].exclu=true;
+				capteurs[i].fault=FAULT_MISCOMPARE;	
 			}
 		}else{
-			erreurCapteurs[i]=0;
+			capteurs[i].erreurCapteurs=0;
 		}
 	}
 }
@@ -74,10 +72,13 @@ void derive(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 
 	for(int i =0; i<NBR_CAPTER;i++){
 		ecartRoulis = fabsf(resultat.angleRoulis - capteurs[i].angleRoulis);
-		moyRoulis[i] = moyRoulis[i] + (ecartRoulis - moyRoulis[i]) / nbrDeReleve;
+		capteurs[i].moyRoulis = capteurs[i].moyRoulis + (ecartRoulis - capteurs[i].moyRoulis) / nbrDeReleve;
 		ecartTangage = fabsf(resultat.angleTangage - capteurs[i].angleTangage);
-		moyTangage[i] = moyTangage[i] + (ecartTangage - moyTangage[i]) / nbrDeReleve;
-		if((moyRoulis[i]>2||moyTangage[i]>2) && nbrDeReleve>100 ){capteurs[i].exclu=true;} //au moins 1s de relevé
+		capteurs[i].moyTangage = capteurs[i].moyTangage + (ecartTangage - capteurs[i].moyTangage) / nbrDeReleve;
+		if((capteurs[i].moyRoulis>2||capteurs[i].moyTangage>2) && nbrDeReleve>NBR_CYCLES_RELEVE_DERIVE ){  //au moins 1s de relevé
+			capteurs[i].exclu=true;
+			capteurs[i].fault=FAULT_MISCOMPARE;	
+		}
 	}
 }
 
@@ -123,6 +124,8 @@ Resultat vote(Capteur capteurs[3]){
 void wExclusionRTC(Capteur c[NBR_CAPTER]){
 	for(int i =0;i<NBR_CAPTER;i++){
 		HAL_RTCEx_BKUPWrite(&hrtc, RTC_BKP_DR1 + i, c[i].exclu);
+		HAL_RTCEx_BKUPWrite(&hrtc, RTC_BKP_DR1 + i+NBR_CAPTER, c[i].fault);
+
 	}
 }
 
@@ -130,6 +133,7 @@ void wExclusionRTC(Capteur c[NBR_CAPTER]){
 void rExclusionRTC(Capteur c[NBR_CAPTER]){
 	for(int i =0;i<NBR_CAPTER;i++){
 		c[i].exclu=HAL_RTCEx_BKUPRead(&hrtc, RTC_BKP_DR1 + i); //hrtc structure du type RTC_HandleTypeDef et RTC_BKP_DR1 le registre de sauvgarde.
+		c[i].fault=HAL_RTCEx_BKUPRead(&hrtc, RTC_BKP_DR1 + i+NBR_CAPTER); //hrtc structure du type RTC_HandleTypeDef et RTC_BKP_DR1 le registre de sauvgarde.
 	}
 }
 
@@ -156,9 +160,66 @@ void accuTareCpateurs(Capteur c[NBR_CAPTER]){
 		c[i].tareRoulis+= 	c[i].angleRoulis;
 	}
 }
-void capteurTare(Capteur c[NBR_CAPTER]){
+void callibrationCapteur(Capteur c[NBR_CAPTER]){
 		for(int i=0; i<NBR_CAPTER;i++ ){
 		c[i].tareTangage = c[i].tareTangage/NBR_RELEVE_INIT;
 		c[i].tareRoulis = c[i].tareRoulis/NBR_RELEVE_INIT;
 	}
+}
+
+
+/****************sortie****************/
+void outVote(Resultat r, voter_out_t *v){
+	v->att.roll=r.angleRoulis;
+	v->att.pitch=r.angleTangage;
+	switch (r.etat)
+	{
+	case ETAT_NOMINAL:
+		v->status=VOTER_NOMINAL;
+		break;
+	case ETAT_DEGRADE:
+		v->status=VOTER_DEGRADED;
+		break;
+	case ETAT_DESACCORD:
+		v->status=VOTER_DISAGREE;
+		break;
+	case ETAT_NON_GARANTI:
+		v->status=VOTER_UNMONITORED;	
+		break;
+	default:
+		v->status=VOTER_INVALID;
+		break;
+	}
+	if(r.etat == ETAT_INVALIDE ||r.etat == ETAT_DESACCORD){
+		v->displayable = false;
+	}else{
+		v->displayable = true;
+	}
+}
+
+void remplirVoter(Resultat r, Capteur c[NBR_CAPTER], voter_t *v,Etat *etatPrecedent){
+	v->excluded_mask=0;
+	for(int i =0; i<NBR_CAPTER;i++){
+		v->excluded_mask+=c[i].exclu<<i;
+		v->cause[i]=c[i].fault;
+
+	}
+	if(r.etat!=ETAT_NOMINAL && r.etat!=*etatPrecedent){
+		v->alert=true;
+	}
+	*etatPrecedent=r.etat;
+}
+
+void reintegrerCapteurs(Capteur c[]){
+
+	for(int i =0; i<NBR_CAPTER;i++){
+		c[i].exclu=false;
+		c[i].fault=FAULT_NONE;
+		c[i].capteurSuspect=false;
+		c[i].moyRoulis=0;
+		c[i].moyTangage=0;
+		c[i].erreurCapteurs=0;
+	}
+	nbrDeReleve=0;
+	initFaite=false;
 }
