@@ -2,13 +2,9 @@
 #include <math.h>
 #include <string.h>
 
-static bool is_raw_identical(const int16_t a[SELFTEST_N_RAW], const int16_t b[SELFTEST_N_RAW]) {
-    for (uint8_t i = 0; i < SELFTEST_N_RAW; i++) {
-        if (a[i] != b[i]) {
-            return false;
-        }
-    }
-    return true;
+/* Comparaison bit à bit : == sur des float rendrait un NaN toujours « différent » */
+static bool is_raw_identical(const float a[SELFTEST_N_RAW], const float b[SELFTEST_N_RAW]) {
+    return memcmp(a, b, sizeof(float) * SELFTEST_N_RAW) == 0;
 }
 
 void selftest_init(SelftestState_t *state, const SelftestConfig_t *config) {
