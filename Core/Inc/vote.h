@@ -3,6 +3,9 @@
 
 #include <stdbool.h>
 #include "voter.h"
+#include "bmi160.h"
+#include "attitude.h"
+#include "main.h"
 #define NBR_CAPTER 3
 #define NBR_RELEVE_INIT 100
 #define NBR_CYCLES_RELEVE_ERR 10
@@ -33,6 +36,9 @@ typedef struct {
 	float roulisPrecedent;
 	float tangagePrecedent;
 	int erreurCapteurs;
+	BMI160_Device device;
+	AttitudeFilter filtre;
+	I2C_HandleTypeDef * bus;
 	bool capteurSuspect;
 	bool validite;
 	bool exclu;
