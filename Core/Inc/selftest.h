@@ -42,12 +42,14 @@ typedef struct {
 /* Valeurs du cahier des charges : ENF-05 (3), ENF-04 (50), section 8 */
 #define SELFTEST_CONFIG_DEFAULT { 3u, 50u, 180.0f, 90.0f }
 
-/* Hypothèse sur les données de la Mission 1 (à confirmer) :
- * raw[0..2] = accéléromètre X/Y/Z, raw[3..5] = gyroscope X/Y/Z, en LSB bruts ;
- * roll, pitch en degrés, sortie du filtre complémentaire. */
+/* Données de la Mission 1 (IMU_Sample de imu_types.h, pilote bmi160) :
+ * raw[0..2] = ax, ay, az (g), raw[3..5] = gx, gy, gz (°/s), copiés tels quels ;
+ * roll, pitch en degrés, sortie du filtre complémentaire (attitude.c).
+ * La valeur figée est comparée bit à bit (memcmp) : deux float issus des
+ * mêmes octets du capteur sont identiques, et un NaN répété compte aussi. */
 typedef struct {
     bool    i2c_ok;                 /* true si la lecture du cycle a réussi */
-    int16_t raw[SELFTEST_N_RAW];
+    float   raw[SELFTEST_N_RAW];
     float   roll;
     float   pitch;
 } SelftestInput_t;
@@ -56,7 +58,7 @@ typedef struct {
     SelftestConfig_t config;
     uint16_t         i2c_error_count;
     uint16_t         frozen_cycle_count;
-    int16_t          last_raw[SELFTEST_N_RAW];
+    float            last_raw[SELFTEST_N_RAW];
     bool             first_sample_received;
 } SelftestState_t;
 

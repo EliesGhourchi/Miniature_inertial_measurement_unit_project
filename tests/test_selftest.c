@@ -233,6 +233,16 @@ static void r6_seuils_a_zero(void)
     CHECK(c == SELFTEST_OK, "R6 1 seul échec I2C avec seuil à 0 : %s au lieu de OK", cause_str(c));
 }
 
+/* NaN identique répété : figé (comparaison bit à bit), et PLAGE n'est pas en cause */
+static void r7_nan_fige(void)
+{
+    SelftestState_t s; demarrer(&s);
+    SelftestInput_t in = fige(); in.raw[2] = NAN;
+    SelftestCause_t c = SELFTEST_OK;
+    for (int k = 0; k <= 50; k++) c = selftest_check(&s, &in);
+    CHECK(c == SELFTEST_FIGE, "R7 NaN répété 51 fois : %s au lieu de FIGE", cause_str(c));
+}
+
 /* ---- Lancement ---------------------------------------------------------- */
 int main(void)
 {
@@ -248,6 +258,7 @@ int main(void)
         { r4_premiere_mesure,        "R4  première mesure"                   },
         { r5_null,                   "R5  pointeurs NULL"                    },
         { r6_seuils_a_zero,          "R6  seuils à 0"                        },
+        { r7_nan_fige,               "R7  NaN répété = valeur figée"         },
     };
     int scen_fail = 0;
     for (unsigned k = 0; k < sizeof tests / sizeof tests[0]; k++) {
