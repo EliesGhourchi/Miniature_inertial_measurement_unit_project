@@ -21,7 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "hmi_demo.h"
+#include "hmi.h"
 #include "vote.h"
 
 
@@ -92,6 +92,11 @@ int main(void)
 	Resultat resultat;
   uint32_t tDebutBoucle = 0;
   int nbr_releve_init = NBR_RELEVE_INIT;
+
+  voter_t voter = {0};
+  voter_out_t voter_out = {0};
+  Etat etatPrecedent=ETAT_NOMINAL;
+  btn_event_t etatBouton;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -121,43 +126,50 @@ int main(void)
   MX_TIM2_Init();
 
   /* USER CODE BEGIN 2 */
-  hmi_demo_init();
+  hmi_init();
   rExclusionRTC(capteurs);
   MX_IWDG_Init();
   initTare(capteurs);
-
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+
   while (1)
   {
-	  tDebutBoucle = HAL_GetTick();
+    tDebutBoucle = HAL_GetTick();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  hmi_demo_loop();
-    if(nbr_releve_init>0){
+    etatBouton = hmi_poll_button(tDebutBoucle);
+    if(etatBouton == BTN_SHORT){
+      voter.alert = false;
+    }
+    if(etatBouton == BTN_LONG){
+      reintegrerCapteurs(capteurs);
+      voter.alert = false;
+    }
+
+    if(nbr_releve_init > 0){
       accuTareCpateurs(capteurs);
       nbr_releve_init--;
-      if(nbr_releve_init==0){
-        capteurTare(capteurs);
+      if(nbr_releve_init == 0){
+        callibrationCapteur(capteurs);
       }
     }else{
       tareCapteurs(capteurs);
       detecSaut(capteurs);
       resultat = vote(capteurs);
       detecErreurCapteur(resultat, capteurs);
-      derive(resultat,capteurs);
+      derive(resultat, capteurs);
       wExclusionRTC(capteurs);
-
-      
+      outVote(resultat, &voter_out);
+      remplirVoter(resultat, capteurs, &voter, &etatPrecedent);
+      hmi_update(&voter, &voter_out, tDebutBoucle);
     }
-      HAL_IWDG_Refresh(&hiwdg);
-    while(HAL_GetTick() - tDebutBoucle <10){
 
-	  }
-
+    HAL_IWDG_Refresh(&hiwdg);
+    while(HAL_GetTick() - tDebutBoucle < 10){}
   }
   /* USER CODE END 3 */
 }
