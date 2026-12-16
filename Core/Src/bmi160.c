@@ -59,11 +59,11 @@ BMI160_Result bmi160_init(BMI160_Device *device, BMI160_BusOps bus,
     if (result != BMI160_OK) return result;
     bus.delay_ms(context, 80);
 
-    result = write_reg(device, REG_ACC_CONF, 0x28u); /* 100Hz, normal BW */
+    result = write_reg(device, REG_ACC_CONF, 0x29u); /* 200Hz, normal BW */
     if (result != BMI160_OK) return result;
     result = write_reg(device, REG_ACC_RANGE, 0x03u); /* +/-2g */
     if (result != BMI160_OK) return result;
-    result = write_reg(device, REG_GYR_CONF, 0x28u); /* 100Hz, normal BW */
+    result = write_reg(device, REG_GYR_CONF, 0x29u); /* 200Hz, normal BW */
     if (result != BMI160_OK) return result;
     result = write_reg(device, REG_GYR_RANGE, 0x03u); /* +/-250 dps */
     if (result != BMI160_OK) return result;

@@ -11,7 +11,7 @@
 #include "attitude.h"
 #include "imu_types.h"
 #include "vote.h"
-#define timeout_ms 20
+#define timeout_ms 2
 
 void initCapteurs(Capteur c[]);
 void read_sensor(Capteur c[]);
