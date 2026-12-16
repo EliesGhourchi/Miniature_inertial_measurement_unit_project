@@ -24,6 +24,7 @@
 #include "hmi.h"
 #include "vote.h"
 #include "lecture.h"
+#include "mode.h"
 
 /* USER CODE END Includes */
 
@@ -97,6 +98,10 @@ int main(void)
   voter_out_t voter_out = {0};
   Etat etatPrecedent=ETAT_NOMINAL;
   btn_event_t etatBouton;
+  ModeState_t modeEtat;
+  const ModeConfig_t modeCfg = MODE_CONFIG_DEFAULT;
+  ModeSensor_t modeCapteurs[NBR_CAPTER];
+  ModeOutput_t modeSortie;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -131,6 +136,7 @@ int main(void)
   rExclusionRTC(capteurs);
   MX_IWDG_Init();
   initTare(capteurs);
+  mode_init(&modeEtat, &modeCfg);
 
   /* USER CODE END 2 */
 
@@ -146,11 +152,11 @@ int main(void)
     read_sensor(capteurs);
     etatBouton = hmi_poll_button(tDebutBoucle);
     if(etatBouton == BTN_SHORT){
-      voter.alert = false;
+      mode_ack(&modeEtat);
     }
     if(etatBouton == BTN_LONG){
       reintegrerCapteurs(capteurs);
-      voter.alert = false;
+      mode_ack(&modeEtat);
     }
 
     if(nbr_releve_init > 0){
@@ -168,6 +174,16 @@ int main(void)
       wExclusionRTC(capteurs);
       outVote(resultat, &voter_out);
       remplirVoter(resultat, capteurs, &voter, &etatPrecedent);
+      for (int i = 0; i < NBR_CAPTER; i++)
+      {
+        modeCapteurs[i].usable = capteurs[i].validite && !capteurs[i].exclu;
+        modeCapteurs[i].roll = capteurs[i].angleRoulis;
+        modeCapteurs[i].pitch = capteurs[i].angleTangage;
+      }
+      modeSortie = mode_step(&modeEtat, modeCapteurs);
+      voter_out.status = modeSortie.status;
+      voter_out.displayable = modeSortie.displayable;
+      voter.alert = modeSortie.alert;
       hmi_update(&voter, &voter_out, tDebutBoucle);
     }
 
