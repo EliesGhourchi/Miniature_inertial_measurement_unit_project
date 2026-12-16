@@ -23,7 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "hmi.h"
 #include "vote.h"
-
+#include "lecture.h"
 
 /* USER CODE END Includes */
 
@@ -127,9 +127,11 @@ int main(void)
 
   /* USER CODE BEGIN 2 */
   hmi_init();
+  initCapteurs(capteurs);
   rExclusionRTC(capteurs);
   MX_IWDG_Init();
   initTare(capteurs);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -141,6 +143,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    read_sensor(capteurs);
     etatBouton = hmi_poll_button(tDebutBoucle);
     if(etatBouton == BTN_SHORT){
       voter.alert = false;
