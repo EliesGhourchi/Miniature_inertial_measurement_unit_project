@@ -5,6 +5,14 @@
 #include <stddef.h>
 #define RAD_TO_DEG (180.0f / 3.14159265358979323846f)
 
+/* Ramène un angle dans [-180, 180] degrés */
+static float wrap180(float a)
+{
+    while (a >  180.0f) a -= 360.0f;
+    while (a < -180.0f) a += 360.0f;
+    return a;
+}
+
 //复位滤波器
 void attitude_reset(AttitudeFilter *filter)
 {
@@ -54,8 +62,10 @@ bool attitude_update(AttitudeFilter *filter, const IMU_Sample *sample,
         return true;
     }
 
-    filter->roll_deg = alpha * (filter->roll_deg + sample->gx * dt_s)
-                     + (1.0f - alpha) * roll_acc;
+    /* Roulis : écart mesure/prédiction ramené dans [-180, 180] pour que le
+       filtre prenne le chemin court au passage de +180 à -180 degrés. */
+    float roll_pred = filter->roll_deg + sample->gx * dt_s;
+    filter->roll_deg = wrap180(roll_pred + (1.0f - alpha) * wrap180(roll_acc - roll_pred));
     filter->pitch_deg = alpha * (filter->pitch_deg + sample->gy * dt_s)
                       + (1.0f - alpha) * pitch_acc;
     return isfinite(filter->roll_deg) && isfinite(filter->pitch_deg);
