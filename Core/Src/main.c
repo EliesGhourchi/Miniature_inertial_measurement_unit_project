@@ -134,6 +134,9 @@ int main(void)
   hmi_init();
   initCapteurs(capteurs);
   rExclusionRTC(capteurs);
+#ifdef DEBUG
+  __HAL_DBGMCU_FREEZE_IWDG();   /* watchdog figé quand le débogueur met en pause */
+#endif
   MX_IWDG_Init();
   initTare(capteurs);
   mode_init(&modeEtat, &modeCfg);
