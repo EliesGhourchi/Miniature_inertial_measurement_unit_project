@@ -18,14 +18,33 @@ BMI160_BusOps stm32_bmi160_bus_ops(void);
 float tpsCycle = 0.01f;
 float alphaFiltre = 0.99f;
 
+/* Init d'un capteur : adresse 0x69 puis 0x68 ; un echec I2C declenche le
+   deblocage du bus (recover_bus), d'ou le second essai. */
+static bool initUnCapteur(Capteur *c){
+	for(int essai = 0; essai < 2; essai++){
+		if(bmi160_init(&c->device, stm32_bmi160_bus_ops(), c->bus, BMI160_ADDR_VDD, timeout_ms) == BMI160_OK) return true;
+		if(bmi160_init(&c->device, stm32_bmi160_bus_ops(), c->bus, BMI160_ADDR_GND, timeout_ms) == BMI160_OK) return true;
+	}
+	return false;
+}
+
+/* Appui long : reinitialise les capteurs exclus (a appeler AVANT
+   reintegrerCapteurs, qui efface les exclusions). */
+void reinitCapteursExclus(Capteur c[]){
+	for(int i = 0; i < NBR_CAPTER; i++){
+		if(!c[i].exclu) continue;
+		(void)initUnCapteur(&c[i]);
+		attitude_reset(&c[i].filtre);
+		selftest_init(&autotest[i], &autotestCfg);
+	}
+}
+
 void initCapteurs(Capteur c[]){
 	c[0].bus = &hi2c1;
 	c[1].bus = &hi2c2;
 	c[2].bus = &hi2c3;
 	for(int i =0; i<NBR_CAPTER;i++){
-		if (bmi160_init(&c[i].device,stm32_bmi160_bus_ops(),c[i].bus ,BMI160_ADDR_VDD,timeout_ms)!=BMI160_OK){
-			bmi160_init(&c[i].device,stm32_bmi160_bus_ops(),c[i].bus ,BMI160_ADDR_GND,timeout_ms);
-		}
+		(void)initUnCapteur(&c[i]);
 		attitude_reset(&c[i].filtre);
 		selftest_init(&autotest[i], &autotestCfg);
 	}

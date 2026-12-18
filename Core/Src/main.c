@@ -158,6 +158,7 @@ int main(void)
       mode_ack(&modeEtat);
     }
     if(etatBouton == BTN_LONG){
+      reinitCapteursExclus(capteurs);
       reintegrerCapteurs(capteurs);
       mode_ack(&modeEtat);
     }

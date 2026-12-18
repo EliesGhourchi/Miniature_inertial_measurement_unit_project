@@ -15,5 +15,6 @@
 
 void initCapteurs(Capteur c[]);
 void read_sensor(Capteur c[]);
+void reinitCapteursExclus(Capteur c[]);
 
 #endif /* INC_LECTURE_H_ */
