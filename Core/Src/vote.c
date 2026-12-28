@@ -23,6 +23,17 @@ float moyenne(float a, float b){
 }
 
 
+float ramener180(float a){
+	
+	if(a>180)a -= 360; else if (a<-180) a+=360;
+	return a;
+}
+float ecartRoulis(float a, float b){
+	return fabsf(ramener180(a-b));
+}
+float moyenneRoulis(float a, float b){
+	return ramener180(a + ramener180(b - a) / 2);
+}
 /******************Detections********************/
 void detecSaut(Capteur capteurs[NBR_CAPTER]){
 	if(initFaite== false){
@@ -33,10 +44,11 @@ void detecSaut(Capteur capteurs[NBR_CAPTER]){
 		initFaite=true;
 	}else{
 		for(int i=0;i<NBR_CAPTER;i++){
-			if((fabsf(capteurs[i].roulisPrecedent-capteurs[i].angleRoulis)>15 ||
+			if (capteurs[i].exclu) continue;
+			if((ecartRoulis(capteurs[i].roulisPrecedent,capteurs[i].angleRoulis)>15 ||
 					fabsf(capteurs[i].tangagePrecedent-capteurs[i].angleTangage)>15) && capteurs[i].capteurSuspect==false){ // le saut est suspect une premiere fois
 				capteurs[i].capteurSuspect=true;
-			}else if((fabsf(capteurs[i].roulisPrecedent-capteurs[i].angleRoulis)>15 ||
+			}else if((ecartRoulis(capteurs[i].roulisPrecedent,capteurs[i].angleRoulis)>15 ||
 						fabsf(capteurs[i].tangagePrecedent-capteurs[i].angleTangage)>15) && capteurs[i].capteurSuspect==true){ // le saut est suspect une deuxiemme fois de suite
 				capteurs[i].exclu=true;
 				capteurs[i].fault=FAULT_RANGE;				
@@ -52,7 +64,8 @@ void detecSaut(Capteur capteurs[NBR_CAPTER]){
 void detecErreurCapteur(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 	if(resultat.etat!=ETAT_NOMINAL){return;}
 	for(int i =0; i<NBR_CAPTER;i++){
-		if(fabsf(resultat.angleRoulis-capteurs[i].angleRoulis)>5 || fabsf(resultat.angleTangage-capteurs[i].angleTangage)>5){
+		if (capteurs[i].exclu) continue;
+		if(ecartRoulis(resultat.angleRoulis,capteurs[i].angleRoulis)>5 || fabsf(resultat.angleTangage-capteurs[i].angleTangage)>5){
 			capteurs[i].erreurCapteurs+=1;
 			if(capteurs[i].erreurCapteurs>=NBR_CYCLES_RELEVE_ERR){
 				capteurs[i].exclu=true;
@@ -67,12 +80,13 @@ void detecErreurCapteur(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 void derive(Resultat resultat, Capteur capteurs[NBR_CAPTER]){
 	if(resultat.etat!=ETAT_NOMINAL){return;}	//fonctionnement en etat nominal
 	if(nbrDeReleve<300){nbrDeReleve++;}			//pour incrementer jusqu'a 300
-	float ecartRoulis=0;
+	float ecartR=0;
 	float ecartTangage=0;
 
 	for(int i =0; i<NBR_CAPTER;i++){
-		ecartRoulis = fabsf(resultat.angleRoulis - capteurs[i].angleRoulis);
-		capteurs[i].moyRoulis = capteurs[i].moyRoulis + (ecartRoulis - capteurs[i].moyRoulis) / nbrDeReleve;
+		if (capteurs[i].exclu) continue;
+		ecartR = ecartRoulis(resultat.angleRoulis, capteurs[i].angleRoulis);
+		capteurs[i].moyRoulis = capteurs[i].moyRoulis + (ecartR - capteurs[i].moyRoulis) / nbrDeReleve;
 		ecartTangage = fabsf(resultat.angleTangage - capteurs[i].angleTangage);
 		capteurs[i].moyTangage = capteurs[i].moyTangage + (ecartTangage - capteurs[i].moyTangage) / nbrDeReleve;
 		if((capteurs[i].moyRoulis>2||capteurs[i].moyTangage>2) && nbrDeReleve>NBR_CYCLES_RELEVE_DERIVE ){  //au moins 1s de relevé
@@ -103,10 +117,10 @@ Resultat vote(Capteur capteurs[3]){
 	}else if(NbCapterValid==NBR_CAPTER-1){
 		r.etat=ETAT_DEGRADE;
 		//difference entre les 2 derniers capteurs >5°
-		if(fabsf(capteurs[CapterValid[0]].angleRoulis-capteurs[CapterValid[1]].angleRoulis) > 5 || fabsf(capteurs[CapterValid[0]].angleTangage-capteurs[CapterValid[1]].angleTangage) > 5){
+		if(ecartRoulis(capteurs[CapterValid[0]].angleRoulis,capteurs[CapterValid[1]].angleRoulis) > 5 || fabsf(capteurs[CapterValid[0]].angleTangage-capteurs[CapterValid[1]].angleTangage) > 5){
 			r.etat=ETAT_DESACCORD;
 		}
-		r.angleRoulis  = moyenne(capteurs[CapterValid[0]].angleRoulis,capteurs[CapterValid[1]].angleRoulis);
+		r.angleRoulis  = moyenneRoulis(capteurs[CapterValid[0]].angleRoulis,capteurs[CapterValid[1]].angleRoulis);
 		r.angleTangage = moyenne(capteurs[CapterValid[0]].angleTangage,capteurs[CapterValid[1]].angleTangage);
 	//un seul capteur restant
 	}else{
@@ -144,6 +158,7 @@ void tareCapteurs(Capteur c[NBR_CAPTER]){
 	for(int i=0; i<NBR_CAPTER;i++ ){
 		c[i].angleTangage -=c[i].tareTangage;
 		c[i].angleRoulis -= c[i].tareRoulis;
+		c[i].angleRoulis=	ramener180(c[i].angleRoulis);
 	}
 }
 
